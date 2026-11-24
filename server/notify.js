@@ -1,3 +1,5 @@
+import { geminiChat, geminiConfigured } from "./gemini.js";
+
 const CRM_URL = "https://ejsnbluvkqocuchifdvp.supabase.co";
 const CRM_KEY = process.env.CRM_SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqc25ibHV2a3FvY3VjaGlmZHZwIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NjgwMTQ5NywiZXhwIjoyMDgyMzc3NDk3fQ.ZUTMAnnrwi7KPYYhkWL4Gexbn7ClrxOkG_CGWl2Q5X8";
 
@@ -7,7 +9,6 @@ const PORTAL_ORG_ID = "1c466ccb-ef35-4ba4-bf00-5fcabf20edec";
 const PORTAL_LEAD_ALERTS_CHANNEL = "barnhaus-atlas-lead-alerts";
 const PORTAL_LARRY_CHANNEL = "barnhaus-vanessa-larry";
 const LARRY_SCHEDULER_URL = process.env.LARRY_SCHEDULER_URL || "https://crm.empowerbuilding.ai/book/30-minute-consultation";
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -277,23 +278,7 @@ Return ONLY valid JSON in this exact format, no extra text:
   "sms_text": "..."
 }`;
 
-    const aiResp = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "claude-opus-4-5",
-        max_tokens: 1024,
-        messages: [{ role: "user", content: prompt }],
-      }),
-    });
-
-    if (!aiResp.ok) throw new Error(`Anthropic ${aiResp.status}: ${(await aiResp.text()).slice(0, 200)}`);
-    const aiData = await aiResp.json();
-    const raw = aiData?.content?.[0]?.text || "";
+    const raw = await geminiChat({ messages: [{ role: "user", content: prompt }], maxTokens: 1024 });
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
     if (!jsonMatch) throw new Error("No JSON in AI response");
     const drafts = JSON.parse(jsonMatch[0]);
@@ -443,9 +428,9 @@ export async function autoSendFollowUp(s, contactId = null) {
   }
   recentDispatch.set(contactId || s.email || s.phone || "", Date.now());
 
-  if (!ANTHROPIC_API_KEY) {
+  if (!geminiConfigured()) {
     await postToPortal(PORTAL_LARRY_CHANNEL,
-      `⚠️ **Auto follow-up NOT sent — ${name}**\nNo ANTHROPIC_API_KEY on concierge server. Follow up manually; CRM task already created.`).catch(() => {});
+      `⚠️ **Auto follow-up NOT sent — ${name}**\nNo GEMINI_API_KEY on concierge server. Follow up manually; CRM task already created.`).catch(() => {});
     return;
   }
 
