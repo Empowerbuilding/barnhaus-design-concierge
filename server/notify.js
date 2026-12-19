@@ -6,7 +6,9 @@ const CRM_KEY = process.env.CRM_SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6Ikp
 const PORTAL_URL = "https://xqvnpcxyyxxxydescfzw.supabase.co";
 const PORTAL_KEY = process.env.PORTAL_SUPABASE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhxdm5wY3h5eXh4eHlkZXNjZnp3Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MjU4MDQzOSwiZXhwIjoyMDk4MTU2NDM5fQ.JR-MTbj8dPCH0stzW3PHzmo0On0JeUVXdc8TKcXRhrI";
 const PORTAL_ORG_ID = "1c466ccb-ef35-4ba4-bf00-5fcabf20edec";
-const PORTAL_LEAD_ALERTS_CHANNEL = "barnhaus-atlas-lead-alerts";
+// 2026-12-18: Lead Alerts (barnhaus-atlas-lead-alerts) holds only the call cards that the hourly job posts
+// (Mitch). Concierge summaries go to the hidden Lead Alerts archive, where the older ones were moved on 12/16.
+const PORTAL_LEAD_ALERTS_CHANNEL = process.env.PORTAL_LEAD_ALERTS_CHANNEL || "barnhaus-lead-alerts-archive";
 const PORTAL_LARRY_CHANNEL = "barnhaus-vanessa-larry";
 const LARRY_SCHEDULER_URL = process.env.LARRY_SCHEDULER_URL || "https://crm.empowerbuilding.ai/book/30-minute-consultation";
 
@@ -132,12 +134,12 @@ export async function deletePortalMessage(messageId) {
 
 // ── Exports ──────────────────────────────────────────────────────────────────
 
-// Post full rich lead card to Portal lead alerts channel — returns message ID
+// Post the rich summary to the portal channel set above (not Lead Alerts) — returns message ID
 export async function postToPortalLeadAlerts(s, partial = false) {
   try {
     const content = buildRichMessage(s, partial);
     const msgId = await postToPortal(PORTAL_LEAD_ALERTS_CHANNEL, content);
-    console.log(`Portal lead-alerts posted (partial=${partial}) ✅ id=${msgId}`);
+    console.log(`Portal post to ${PORTAL_LEAD_ALERTS_CHANNEL} (partial=${partial}) ✅ id=${msgId}`);
     return msgId;
   } catch (err) { console.error("Portal lead-alerts error:", err.message); return null; }
 }
